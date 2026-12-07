@@ -28,25 +28,74 @@ import * as marked from 'marked';
 
 // Customized heading without id attribute.
 const renderer = new marked.Renderer();
-renderer.heading = (text, level) => `<h${level}>${text}</h${level}>\n`;
+renderer.heading = function({ tokens, depth }) {
+  return `<h${depth}>${this.parser.parseInline(tokens)}</h${depth}>\n`;
+};
 const parserOptions = { renderer };
+
+const stabilityExpr = /^Stability: ([0-5])(?:\s*-\s*)?(.*)$/s;
+
+// A stability marker is a blockquote holding a single paragraph, like:
+//
+// > Stability: 2 - Stable
+function getStability(tok) {
+  const paragraph = tok.tokens && tok.tokens.length === 1 && tok.tokens[0];
+  if (!paragraph || paragraph.type !== 'paragraph') return null;
+  const match = (paragraph.text || '').match(stabilityExpr);
+  if (!match) return null;
+  return { number: parseInt(match[1], 10), text: plainText(match[2]).trim() };
+}
+
+// The stability explanation is plain text, but it is written with markdown
+// links, e.g. "Use [`fs.stat()`][```] instead.".
+function plainText(text) {
+  return text
+    .replace(/\[([^\]]*)\]\[\]/g, '$1')
+    .replace(/\[([^\]]*)\]\[[^\]]*\]/g, '$1')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
+}
+
+// processList() below was written for the token stream marked used to emit
+// (list_start, list_item_start, text, list_item_end, ...). Flatten the list
+// token back into that stream so that the rest of the logic keeps working.
+function flattenList(list) {
+  const tokens = [];
+
+  for (const item of list.items) {
+    tokens.push({ type: item.loose ? 'loose_item_start' : 'list_item_start' });
+    for (const tok of item.tokens || []) {
+      if (tok.type === 'list') {
+        tokens.push(...flattenList(tok));
+      } else if (typeof tok.text === 'string') {
+        tokens.push({ type: 'text', text: tok.text });
+      }
+    }
+    tokens.push({ type: 'list_item_end' });
+  }
+
+  return tokens;
+}
 
 
 export async function jsonAPI(input, filename) {
-  const root = { source: filename };
+  const root = { type: 'module', source: filename };
   const stack = [root];
   let depth = 0;
   let current = root;
   let state = null;
 
   const exampleHeading = /^example/i;
-  const metaExpr = /<!--([^=]+)=([^-]+)-->\n*/g;
-  const stabilityExpr = /^Stability: ([0-5])(?:\s*-\s*)?(.*)$/s;
+  const metaExpr = /<!--(?!\s*source_link=)([^=]+)=([^-]+)-->\n*/g;
 
   const lexed = marked.lexer(input);
   lexed.forEach((tok) => {
     const { type } = tok;
     let { text } = tok;
+
+    // Blank lines between two blocks are not meaningful here, but they would
+    // end the AFTERHEADING state before the stability marker, the list of
+    // parameters or the YAML block is reached.
+    if (type === 'space') return;
 
     // <!-- name=module -->
     // This is for cases where the markdown semantic structure is lacking.
@@ -94,12 +143,11 @@ export async function jsonAPI(input, filename) {
 
     // Immediately after a heading, we can expect the following:
     //
-    // { type: 'blockquote_start' },
-    // { type: 'paragraph', text: 'Stability: ...' },
-    // { type: 'blockquote_end' },
+    // { type: 'blockquote', tokens: [
+    //   { type: 'paragraph', text: 'Stability: ...' },
+    // ] }
     //
-    // A list: starting with list_start, ending with list_end,
-    // maybe containing other nested lists in each item.
+    // A list, possibly containing other nested lists in each item.
     //
     // A metadata:
     // <!-- YAML
@@ -109,14 +157,16 @@ export async function jsonAPI(input, filename) {
     // If one of these isn't found, then anything that comes
     // between here and the next heading should be parsed as the desc.
     if (state === 'AFTERHEADING') {
-      if (type === 'blockquote_start') {
-        state = 'AFTERHEADING_BLOCKQUOTE';
+      const stability = type === 'blockquote' && getStability(tok);
+      if (stability) {
+        current.stability = stability.number;
+        current.stabilityText = stability.text;
         return;
-      } else if (type === 'list_start' && !tok.ordered) {
-        state = 'AFTERHEADING_LIST';
-        current.list = current.list || [];
-        current.list.push(tok);
-        current.list.level = 1;
+      } else if (type === 'list' && !tok.ordered) {
+        current.list = flattenList(tok);
+        current.listToken = tok;
+        processList(current);
+        return;
       } else if (type === 'html' && common.isYAMLBlock(tok.text)) {
         current.meta = common.extractAndParseYAML(tok.text);
       } else {
@@ -132,30 +182,13 @@ export async function jsonAPI(input, filename) {
       return;
     }
 
-    if (state === 'AFTERHEADING_LIST') {
-      current.list.push(tok);
-      if (type === 'list_start') {
-        current.list.level++;
-      } else if (type === 'list_end') {
-        current.list.level--;
-      }
-      if (current.list.level === 0) {
-        state = 'AFTERHEADING';
-        processList(current);
-      }
-      return;
-    }
-
-    if (state === 'AFTERHEADING_BLOCKQUOTE') {
-      if (type === 'blockquote_end') {
-        state = 'AFTERHEADING';
-        return;
-      }
-
-      let stability;
-      if (type === 'paragraph' && (stability = text.match(stabilityExpr))) {
-        current.stability = parseInt(stability[1], 10);
-        current.stabilityText = stability[2].trim();
+    // A stability marker is not always the first thing after the heading:
+    // it may follow a paragraph or two (e.g. "assert.deepEqual()").
+    if (type === 'blockquote' && current.stability === undefined) {
+      const stability = getStability(tok);
+      if (stability) {
+        current.stability = stability.number;
+        current.stabilityText = stability.text;
         return;
       }
     }
@@ -219,6 +252,8 @@ export async function jsonAPI(input, filename) {
 
 function processList(section) {
   const { list } = section;
+  const listToken = section.listToken;
+  delete section.listToken;
   const values = [];
   const stack = [];
   let current;
@@ -307,7 +342,13 @@ function processList(section) {
     default:
       if (section.list.length > 0) {
         section.desc = section.desc || [];
-        section.desc.push(...section.list);
+        // Keep the original block token: the flattened one is only meant to
+        // be consumed by this function.
+        if (listToken) {
+          section.desc.push(listToken);
+        } else {
+          section.desc.push(...section.list);
+        }
       }
   }
 
@@ -409,10 +450,11 @@ function parseListItem(item) {
   if (!item.textRaw) {
     throw new Error(`Empty list item: ${JSON.stringify(item)}`);
   }
+  item.textRaw = item.textRaw.trim();
 
   // The goal here is to find the name, type, default, and optional.
   // Anything left over is 'desc'.
-  let text = item.textRaw.trim();
+  let text = item.textRaw;
 
   if (returnExpr.test(text)) {
     item.name = 'return';
@@ -465,8 +507,7 @@ function finishSection(section, parent) {
     section.desc = marked.parser(section.desc, parserOptions);
   }
 
-  if (!section.list) section.list = [];
-  processList(section);
+  if (section.list && section.list.length > 0) processList(section);
 
   // Classes sometimes have various 'ctor' children
   // which are actually just descriptions of a constructor class signature.
@@ -633,3 +674,4 @@ function newSection({ text }) {
   }
   return { textRaw: text, name: text };
 }
+

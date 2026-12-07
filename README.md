@@ -1,6 +1,6 @@
 # `nodejs` — `backport` packaging
 
-Ubuntu `tenacious`'s **`nodejs` 24.22.2** rebuilt for **resolute (26.04)** and
+Ubuntu `tenacious`'s **`nodejs` 24.22.3** rebuilt for **resolute (26.04)** and
 **`stonking` (26.10)**, and published to the `Forgejo` Debian registry.
 
 ## Why the source comes from the development series
@@ -13,8 +13,7 @@ Stonking is still on **24.19.0**, and Node **24.22.1** and **24.22.3** were
 security releases. Nothing newer than 24.19.0 exists in any released Ubuntu
 suite, so following `stonking` means staying two security releases behind.
 Tenacious (27.04, the development series) carries
-`24.22.2+dfsg+~cs24.19.2-1ubuntu1`, which picks up 24.22.1 but not 24.22.3 --
-better, not current.
+`24.22.3+dfsg+~cs24.19.2-1ubuntu1`, which picks up both.
 
 Taking it means **`stonking` is a target too**. Leaving it out would publish a
 newer node for resolute than `stonking` has, and a host upgrading
@@ -28,7 +27,7 @@ resolute → `stonking` would move backwards. Checked with
 ```
 
 The last of those is the point of the `~`: if a released suite ever ships
-`24.22.2+dfsg+~cs24.19.2-1ubuntu1` itself, the archive wins and this
+`24.22.3+dfsg+~cs24.19.2-1ubuntu1` itself, the archive wins and this
 `backport` steps aside.
 
 Retire this repository, rather than rebasing it, once both target series
