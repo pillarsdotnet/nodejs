@@ -24,9 +24,6 @@ import path from 'path';
 
 import { marked } from 'marked';
 
-marked.setOptions({ headerIds: true });
-
-
 import * as common from './common.mjs';
 import * as typeParser from './type-parser.mjs';
 
@@ -84,13 +81,19 @@ export async function toHTML({ input, filename, nodeVersion, versions, apilinks 
   filename = path.basename(filename, '.md');
 
   input = input.replace(/\\\[\]/g, '[]');
+  // Type placeholders escape underscores so that markdown does not turn them
+  // into emphasis, e.g. {vm.constants.USE\_MAIN\_CONTEXT\_DEFAULT\_LOADER}.
+  // type-parser expects the unescaped type name.
+  input = input.replace(/\{[^{}\n]*\}/g,
+                       (type) => type.replace(/\\_/g, '_'));
+  input = convertFootnotes(input);
 
   const lexed = marked.lexer(input);
 
   const firstHeading = lexed.find(({ type }) => type === 'heading');
   const section = firstHeading ? firstHeading.text : 'Index';
 
-  preprocessText(lexed);
+  preprocessText(lexed, { nodeVersion });
   preprocessElements(lexed, { filename });
 
   marked.walkTokens(lexed, replaceLinks({ filename, linksMapper }));
@@ -126,11 +129,36 @@ export async function toHTML({ input, filename, nodeVersion, versions, apilinks 
 
 // Handle general body-text replacements.
 // For example, link man page references to the actual page.
-export function preprocessText(lexed) {
+export function preprocessText(lexed, { nodeVersion }) {
   marked.walkTokens(lexed, (token) => {
     if (!token.text) return;
-    if (['code', 'codespan'].includes(token.type) == false) {
-      token.text = replaceInText(token.text);
+
+    // Input: <!-- source_link=lib/fs.js -->
+    // Output: a link to the source file on GitHub.
+    if (token.type === 'html' && token.text.includes('source_link=')) {
+      token.text = token.text.replace(
+        /<!-- source_link=([^ ]+) -->/g,
+        (_, path) => '<p><strong>Source Code:</strong> ' +
+          `<a href="https://github.com/nodejs/node/blob/${nodeVersion}/${path}">` +
+          `${path}</a></p>`,
+      );
+      return;
+    }
+
+    // Only text tokens need the replacements above; code blocks and code
+    // spans are left untouched.
+    if (token.type !== 'text') return;
+
+    const text = replaceInText(token.text);
+    if (text === token.text) return;
+
+    // Tokens that have children are re-rendered from those children, which
+    // are walked separately, so only leaf tokens are turned into raw HTML.
+    // Turning them into `html` is required, otherwise marked escapes the
+    // markup inserted by replaceInText and the links stay broken.
+    token.text = text;
+    if (!token.tokens || token.tokens.length === 0) {
+      token.type = 'html';
     }
   });
 }
@@ -156,7 +184,7 @@ function linkManPages(text) {
       const displayAs = `<code>${name}(${number}${optionalCharacter})</code>`;
 
       if (BSD_ONLY_SYSCALLS.has(name)) {
-        return `${beginning}<a href="https://www.freebsd.org/cgi/man.cgi?query=${name}&sektion=${number}">${displayAs}</a>`;
+        return `${beginning}<a href="https://www.freebsd.org/cgi/man.cgi?query=${name}&amp;sektion=${number}">${displayAs}</a>`;
       }
 
       return `${beginning}<a href="http://man7.org/linux/man-pages/man${number}/${name}.${number}${optionalCharacter}.html">${displayAs}</a>`;
@@ -186,60 +214,181 @@ function linkJsTypeDocs(text) {
   return parts.join('`');
 }
 
+// marked has no support for GFM footnotes, which a couple of documents use:
+//
+//   Some text[^label]
+//   ...
+//   [^label]: Explanation.
+//
+// Replace them with the markup remark-gfm generates, so that the generated
+// pages keep the same ids as the ones published on nodejs.org.
+const FOOTNOTE_DEFINITION = /^\[\^([^\]\s]+)\]:[ \t]*(.*)$/;
+const FOOTNOTE_REFERENCE = /\[\^([^\]\s]+)\]/g;
+const FENCE = /^ {0,3}(?:```|~~~)/;
+
+function convertFootnotes(input) {
+  const definitions = new Map();
+  const lines = [];
+  let inFence = false;
+
+  // Extract the definitions (but not those inside code blocks).
+  for (const line of input.split('\n')) {
+    if (FENCE.test(line)) inFence = !inFence;
+    const definition = !inFence && FOOTNOTE_DEFINITION.exec(line);
+    if (definition) {
+      definitions.set(definition[1], definition[2].trim());
+    } else {
+      lines.push(line);
+    }
+  }
+
+  if (definitions.size === 0) return input;
+
+  // Replace the references, numbering the footnotes by order of appearance.
+  const numbers = new Map();
+  const occurrences = new Map();
+  const body = [];
+  inFence = false;
+
+  for (const line of lines) {
+    if (FENCE.test(line)) {
+      inFence = !inFence;
+      body.push(line);
+      continue;
+    }
+    if (inFence) {
+      body.push(line);
+      continue;
+    }
+    body.push(line.replace(FOOTNOTE_REFERENCE, (match, label) => {
+      if (!definitions.has(label)) return match;
+      if (!numbers.has(label)) numbers.set(label, numbers.size + 1);
+      const occurrence = (occurrences.get(label) || 0) + 1;
+      occurrences.set(label, occurrence);
+      const suffix = occurrence === 1 ? '' : `-${occurrence}`;
+      return '<sup><a href="#user-content-fn-' + label +
+        `" id="user-content-fnref-${label}${suffix}" data-footnote-ref=""` +
+        ' aria-describedby="footnote-label">' +
+        `${numbers.get(label)}</a></sup>`;
+    }));
+  }
+
+  let footnotes = '<section data-footnotes="" class="footnotes">' +
+    '<h2 class="sr-only" id="footnote-label">Footnotes</h2>\n<ol>\n';
+
+  for (const [label, number] of numbers) {
+    const backReferences = [];
+    for (let i = 1; i <= occurrences.get(label); i++) {
+      const suffix = i === 1 ? '' : `-${i}`;
+      const sup = i === 1 ? '' : `<sup>${i}</sup>`;
+      const ariaLabel = i === 1 ? number : `${number}-${i}`;
+      backReferences.push('<a href="#user-content-fnref-' + label + suffix +
+        '" data-footnote-backref="" aria-label="Back to reference ' +
+        `${ariaLabel}" class="data-footnote-backref">↩${sup}</a>`);
+    }
+    footnotes += `<li id="user-content-fn-${label}">\n<p>` +
+      `${marked.parseInline(definitions.get(label))} ` +
+      `${backReferences.join(' ')}</p>\n</li>\n`;
+  }
+
+  footnotes += '</ol>\n</section>';
+
+  return `${body.join('\n').trimEnd()}\n\n${footnotes}\n`;
+}
+
 const isJSFlavorSnippet = (node) => node.lang === 'cjs' || node.lang === 'mjs';
+
+// Drop the first `length` characters (of raw markdown) covered by `tokens`.
+function sliceInlineTokens(tokens, length) {
+  const result = [];
+  let removed = 0;
+
+  for (const token of tokens) {
+    const raw = token.raw ?? token.text ?? '';
+    if (removed >= length) {
+      result.push(token);
+    } else if (removed + raw.length <= length) {
+      removed += raw.length;
+    } else {
+      const keep = raw.length - (length - removed);
+      removed = length;
+      result.push({
+        ...token,
+        raw: raw.slice(-keep),
+        text: (token.text ?? '').slice(-keep),
+      });
+    }
+  }
+
+  return result;
+}
 
 const STABILITY_RE = /(.*:)\s*(\d(?:\.\d)?)([\s\S]*)/;
 
 // Preprocess stability blockquotes and YAML blocks.
 export function preprocessElements(lexed, { filename }) {
 
-  let state = null;
   let headingIndex = -1;
   let heading = null;
 
-  marked.walkTokens(lexed, (token) => {
+  // Walk the top level tokens only: the distance between a heading and its
+  // stability blockquote is expressed in top level tokens, and nesting into
+  // them (as walkTokens() does) would throw that count off.
+  lexed.forEach((token) => {
     if (token.type === 'heading') {
       headingIndex = 0;
       heading = token;
-    } else {
-      headingIndex++;
+      return;
     }
+
+    headingIndex++;
+
     if (token.type === 'html' && common.isYAMLBlock(token.text)) {
       token.text = parseYAML(token.text);
+      return;
     }
-    if (token.type === 'blockquote_start') {
-      state = 'MAYBE_STABILITY_BQ';
+
+    // A stability blockquote looks like:
+    //
+    // { type: 'blockquote', tokens: [
+    //   { type: 'paragraph', text: 'Stability: 2 - Stable', tokens: [...] },
+    // ] }
+    if (token.type !== 'blockquote' || token.tokens?.length !== 1) return;
+    const paragraph = token.tokens[0];
+    if (paragraph.type !== 'paragraph') return;
+
+    const match = (paragraph.text || '').match(STABILITY_RE);
+    if (!match) return;
+    const [, prefix, number, explication] = match;
+
+    // Stability indices are never more than 3 nodes away from their heading.
+    const isStabilityIndex = headingIndex <= 3;
+    const currentHeading = heading;
+
+    if (currentHeading && isStabilityIndex) {
+      currentHeading.stability = number;
+      headingIndex = -1;
+      heading = null;
     }
-    if (token.type === 'blockquote_end' && state === 'MAYBE_STABILITY_BQ') {
-      state = null;
-    }
-    if (token.type === 'paragraph' && state === 'MAYBE_STABILITY_BQ') {
-      if (token.text.includes('Stability:')) {
-        const [, prefix, number, explication] =
-          token.text.match(STABILITY_RE);
 
-        // Stability indices are never more than 3 nodes away from their
-        // heading.
-        const isStabilityIndex = headingIndex <= 3;
+    // Do not link to the section we are already in.
+    const noLinking = filename.includes('documentation') &&
+      currentHeading !== null && currentHeading.text === 'Stability index';
 
-        if (heading && isStabilityIndex) {
-          heading.stability = number;
-          heading = null;
-        }
+    // Replace the blockquote with a div, keeping the original inline markup of
+    // the explanation (code spans, links, reference links, ...): reuse the
+    // tokens that were already lexed for the paragraph and only drop the
+    // "Stability: N" prefix.
+    const prefixLength = match[0].length - explication.length;
+    const tokens = sliceInlineTokens(paragraph.tokens || [], prefixLength);
+    marked.walkTokens(tokens, replaceLinks({ filename, linksMapper }));
 
-        // Do not link to the section we are already in.
-        const noLinking = filename.includes('documentation') &&
-          heading !== null && heading.text === 'Stability index';
-
-        token.text = `<div class="api_stability api_stability_${parseInt(number)}">` +
-          (noLinking ? '' :
-            '<a href="documentation.html#stability-index">') +
-          `${prefix} ${number}${noLinking ? '' : '</a>'}${explication}</div>`
-          .replace(/\n/g, ' ');
-      } else if (state === 'MAYBE_STABILITY_BQ') {
-        state = null;
-      }
-    }
+    token.type = 'html';
+    token.text = `<div class="api_stability api_stability_${parseInt(number)}">` +
+      (noLinking ? '' : '<a href="documentation.html#stability-index">') +
+      `${prefix} ${number}${noLinking ? '' : '</a>'}` +
+      `${marked.Parser.parseInline(tokens)}</div>\n`;
+    delete token.tokens;
   });
 }
 

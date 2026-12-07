@@ -1,3 +1,42 @@
+nodejs (24.22.3+dfsg+~cs24.19.2-1ubuntu1) tenacious; urgency=low
+
+  * Merge from Debian unstable. Remaining changes:
+    - Fix riscv64 build by using -march=rv64gc
+    - Ignore 2 tls tests, failing with openssl 4.0
+
+ -- Gianfranco Costamagna <locutusofborg@debian.org>  Sat, 28 Nov 2026 17:12:19 +0100
+
+nodejs (24.22.3+dfsg+~cs24.19.2-1) unstable; urgency=medium
+
+  * New upstream version 24.22.3+dfsg+~cs24.19.2
+    This version fixes the following vulnerabilities:
+    + CVE-2026-123871 http: redact proxy credentials in invalid proxy URL errors
+    + CVE-2026-123828 http2: avoid overflowing ALTSVC buffers
+    + CVE-2026-123868 http2: charge inbound DATA retained by streams
+      to maxSessionMemory
+    + CVE-2026-123865 http2: detect streams abandoned by nghttp2
+    + CVE-2026-123875 http2: guard against null write request on cancelled stream
+    + CVE-2026-123863 http2: release headers when a stream is removed
+    + CVE-2026-123866 http2: retain buffers until socket writes finish
+    + CVE-2026-123874 http2: retain streams during pending writes
+    + CVE-2026-123877 https: isolate Agent TLS policy keys
+    + CVE-2026-123829 permission: do not leak denied descendants in
+      recursive fs.watch
+    + CVE-2026-106071 permission: fix the fs permission tree on wildcard nodes
+      Upstream forgot to list it in the 24.x changelog, because the
+      vulnerability is only declared for 26.x, but the fix is included
+      in this release, see
+      https://github.com/nodejs/node/commit/d13a284de6
+    + CVE-2026-123867 tls: apply the CA of SNI contexts without a certificate
+    + CVE-2026-123872 tls: don't allow resumption, renegotiation or HRR
+      to change SNI
+    + CVE-2026-123864 tls,http: prevent nested parser execution from empty writes
+    + CVE-2026-126051 tls: fix remotely reachable TLS server crash
+    + CVE-2026-123862 zlib: handle params callback after destroy
+  * Improve our port of documentation generation.
+
+ -- Jérémy Lal <kapouer@melix.org>  Wed, 18 Nov 2026 19:17:33 +0100
+
 nodejs (24.22.2+dfsg+~cs24.19.2-1ubuntu1) tenacious; urgency=low
 
   * Merge from Debian unstable. Remaining changes:
