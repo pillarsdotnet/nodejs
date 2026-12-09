@@ -21,13 +21,11 @@ BRANCH := $(word 1, $(subst .,$(space), $(DEB_UPSTREAM_VERSION)))
 LANG=C
 export LANG
 DEB_CONFIGURE_NORMAL_ARGS =
-# without-amaro needs debian/patches/build/no-amaro-no-strip-types.patch
 DEB_CONFIGURE_EXTRA_FLAGS = \
 --verbose \
 --v8-enable-private-mapping-fork-optimization \
 --without-npm \
 --without-corepack \
---without-amaro \
 --shared \
 --shared-ada \
 --shared-ada-libname=ada-url0 \
@@ -47,7 +45,8 @@ DEB_CONFIGURE_EXTRA_FLAGS = \
 --shared-libuv \
 --shared-builtin-undici/undici-path=/usr/share/nodejs/undici/undici-fetch.js \
 --shared-builtin-acorn-path=/usr/share/nodejs/acorn/dist/acorn.js \
---shared-builtin-acorn_walk-path=/usr/share/nodejs/acorn-walk/dist/walk.js \
+--shared-builtin-acorn-walk/dist/walk-path=/usr/share/nodejs/acorn-walk/dist/walk.js \
+--shared-builtin-amaro/dist/index-path=/usr/share/nodejs/amaro/dist/index.js \
 --shared-openssl \
 --openssl-use-def-ca-store \
 --with-intl=system-icu \
@@ -134,24 +133,6 @@ DEB_DESTDIR = $(CURDIR)/debian/tmp
 skipTests += parallel/test-perf-hooks-sliding-window-histogram
 # Test will fail when external dependency is upgraded
 skipTests += parallel/test-process-versions
-# Compiled without amaro - no ts support
-skipTests += parallel/test-cli-node-options-docs
-skipTests += parallel/test-config-file
-skipTests += parallel/test-debugger-probe-typescript
-skipTests += parallel/test-util-getcallsites
-skipTests += parallel/test-worker-eval-typescript
-skipTests += parallel/test-node-output-eval
-skipTests += parallel/test-worker-cli-options
-skipTests += parallel/test-worker-load-file-with-extension-other-than-js
-skipTests += parallel/test-node-output-sourcemaps
-skipTests += parallel/test-runner-output
-skipTests += parallel/test-runner-global-setup-teardow
-skipTests += parallel/test-runner-run-global-hooks
-skipTests += parallel/test-compile-cache-typescript-commonjs
-skipTests += parallel/test-compile-cache-typescript-esm
-skipTests += parallel/test-compile-cache-typescript-strip-miss
-skipTests += parallel/test-compile-cache-typescript-strip-sourcemaps
-skipTests += parallel/test-compile-cache-typescript-transform
 # tests using npm
 skipTests += parallel/test-npm-install
 skipTests += parallel/test-npm-version
@@ -264,10 +245,14 @@ flakyTests += sequential/test-cpu-prof-drained
 flakyTests += sequential/test-worker-prof
 flakyTests += sequential/test-vm-timeout-escape-promise-module-2
 flakyTests += sequential/test-cpu-prof-dir-absolute
+# slow
+skipTests += sequential/test-http-server-keep-alive-timeout-slow-client-headers
 flakyTests += parallel/test-fetch
 flakyTests += parallel/test-net-socket-connect-without-cb
 flakyTests += parallel/test-runner-inspect
 flakyTests += parallel/test-runner-output
+# slow
+skipTests += parallel/test-runner-run
 flakyTests += parallel/test-tcp-wrap-listen
 flakyTests += parallel/test-wasm-web-api
 flakyTests += parallel/test-vm-timeout-escape-promise-module

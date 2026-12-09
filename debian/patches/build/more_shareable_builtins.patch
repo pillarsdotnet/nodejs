@@ -6,32 +6,53 @@ Author: Jérémy Lal <kapouer@melix.org>
 --- a/configure.py
 +++ b/configure.py
 @@ -59,6 +59,9 @@
-
+ 
  # builtins may be removed later if they have been disabled by options
  shareable_builtins = {'undici/undici': 'deps/undici/undici.js',
 +                     'acorn': 'deps/acorn/acorn/dist/acorn.js',
-+                     'acorn_walk': 'deps/acorn/acorn-walk/dist/walk.js',
++                     'acorn-walk/dist/walk': 'deps/acorn/acorn-walk/dist/walk.js',
 +                     'minimatch': 'deps/minimatch/index.js',
                       'amaro/dist/index': 'deps/amaro/dist/index.js'
  }
-
+ 
+@@ -696,10 +699,9 @@
+ parser.add_argument_group(shared_optgroup)
+ 
+ for builtin in shareable_builtins:
+-  builtin_id = 'shared_builtin_' + builtin + '_path'
+   shared_builtin_optgroup.add_argument('--shared-builtin-' + builtin + '-path',
+     action='store',
+-    dest='node_shared_builtin_' + builtin.replace('/', '_') + '_path',
++    dest='node_shared_builtin_' + builtin.replace('-', '').replace('/', '_') + '_path',
+     help='Path to shared file for ' + builtin + ' builtin. '
+          'Will be used instead of bundled version at runtime')
+ 
+@@ -2541,7 +2543,7 @@
+ # configure shareable builtins
+ output['variables']['node_builtin_shareable_builtins'] = []
+ for builtin, value in shareable_builtins.items():
+-  builtin_id = 'node_shared_builtin_' + builtin.replace('/', '_') + '_path'
++  builtin_id = 'node_shared_builtin_' + builtin.replace('-', '').replace('/', '_') + '_path'
+   if getattr(options, builtin_id):
+     output['defines'] += [builtin_id.upper() + '=' + getattr(options, builtin_id)]
+   else:
 --- a/src/node_builtins.cc
 +++ b/src/node_builtins.cc
 @@ -52,6 +52,24 @@
                           STRINGIFY(NODE_SHARED_BUILTIN_UNDICI_UNDICI_PATH));
  #endif  // NODE_SHARED_BUILTIN_UNDICI_UNDICI_PATH
-
+ 
 +#ifdef NODE_SHARED_BUILTIN_ACORN_PATH
 +  AddExternalizedBuiltin(
 +    "internal/deps/acorn/acorn/dist/acorn",
 +    STRINGIFY(NODE_SHARED_BUILTIN_ACORN_PATH));
 +#endif  // NODE_SHARED_BUILTIN_ACORN_PATH
 +
-+#ifdef NODE_SHARED_BUILTIN_ACORN_WALK_PATH
++#ifdef NODE_SHARED_BUILTIN_ACORNWALK_DIST_WALK_PATH
 +  AddExternalizedBuiltin(
 +    "internal/deps/acorn/acorn-walk/dist/walk",
-+    STRINGIFY(NODE_SHARED_BUILTIN_ACORN_WALK_PATH));
-+#endif  // NODE_SHARED_BUILTIN_ACORN_WALK_PATH
++    STRINGIFY(NODE_SHARED_BUILTIN_ACORNWALK_DIST_WALK_PATH));
++#endif  // NODE_SHARED_BUILTIN_ACORNWALK_DIST_WALK_PATH
 +
 +#ifdef NODE_SHARED_BUILTIN_MINIMATCH_PATH
 +  AddExternalizedBuiltin(

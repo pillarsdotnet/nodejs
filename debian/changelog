@@ -1,10 +1,22 @@
-nodejs (24.22.3+dfsg+~cs24.19.2-1ubuntu1) tenacious; urgency=low
+nodejs (24.22.3+dfsg+~cs24.19.2-2ubuntu1) tenacious; urgency=low
 
   * Merge from Debian unstable. Remaining changes:
     - Fix riscv64 build by using -march=rv64gc
     - Ignore 2 tls tests, failing with openssl 4.0
 
- -- Gianfranco Costamagna <locutusofborg@debian.org>  Sat, 28 Nov 2026 17:12:19 +0100
+ -- Gianfranco Costamagna <locutusofborg@debian.org>  Tue, 08 Dec 2026 13:17:46 +0100
+
+nodejs (24.22.3+dfsg+~cs24.19.2-2) unstable; urgency=medium
+
+  * Depend on node-amaro. Enables TypeScript type stripping.
+    Enable tests depending on amaro.
+    Patch: allow it to be externally loaded.
+    Closes: #1151683.
+  * Use normalized id for shared builtins
+  * Skip slow (and failing) tests on riscv64. Closes: #1155050.
+  * Refresh patches
+
+ -- Jérémy Lal <kapouer@melix.org>  Sat, 28 Nov 2026 13:56:34 +0100
 
 nodejs (24.22.3+dfsg+~cs24.19.2-1) unstable; urgency=medium
 

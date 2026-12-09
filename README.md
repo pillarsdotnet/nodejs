@@ -13,7 +13,7 @@ Stonking is still on **24.19.0**, and Node **24.22.1** and **24.22.3** were
 security releases. Nothing newer than 24.19.0 exists in any released Ubuntu
 suite, so following `stonking` means staying two security releases behind.
 Tenacious (27.04, the development series) carries
-`24.22.3+dfsg+~cs24.19.2-1ubuntu1`, which picks up both.
+`24.22.3+dfsg+~cs24.19.2-2ubuntu1`, which picks up both.
 
 Taking it means **`stonking` is a target too**. Leaving it out would publish a
 newer node for resolute than `stonking` has, and a host upgrading
@@ -23,20 +23,34 @@ resolute → `stonking` would move backwards. Checked with
 ```text
 22.22.1+dfsg+~cs22.19.15-1ubuntu1                   < resolute's build
 24.19.0+dfsg+~cs24.13.3-1ubuntu1                    < stonking's build
-...1ubuntu1~ubuntu26.04~ppa1  <  ...1ubuntu1~ubuntu26.10~ppa1  <  ...1ubuntu1
+...2ubuntu1~ubuntu26.04~ppa1  <  ...2ubuntu1~ubuntu26.10~ppa1  <  ...2ubuntu1
 ```
 
 The last of those is the point of the `~`: if a released suite ever ships
-`24.22.3+dfsg+~cs24.19.2-1ubuntu1` itself, the archive wins and this
+`24.22.3+dfsg+~cs24.19.2-2ubuntu1` itself, the archive wins and this
 `backport` steps aside.
 
 Retire this repository, rather than rebasing it, once both target series
 ship a node 24 at least as new as `tenacious`'s.
 
+## `2ubuntu1` adds a dependency this estate has to supply
+
+Ubuntu's `2ubuntu1` makes `nodejs` depend on `node-amaro`, for TypeScript type
+stripping, and neither target series carries it — so the build cannot resolve
+its dependencies without help. The [`node-amaro`](../node-amaro) repository
+publishes it to the registry, and `.forgejo/registry-upload` adds the registry
+as an apt source _before_ build dependencies are resolved, which is what makes
+a sibling's package visible here.
+
+That repository republishes Ubuntu's binary rather than rebuilding it, and
+explains why: the crate its build needs is a virtual `Provides` of
+`librust-swc-core-dev` 77.1.2, and neither target carries a version that
+provides it.
+
 ## This one carries real patches
 
 Unlike the sibling [`libuv1`](../libuv1) and [`vips`](../vips) backports, which are
-straight rebuilds, this packaging has a delta against Ubuntu's `1ubuntu1` —
+straight rebuilds, this packaging has a delta against Ubuntu's `2ubuntu1` —
 **three changes in `debian/rules` and one in `debian/control`**. All four exist
 because the same source has to build on an older series, or in a container.
 **A rebase must carry them forward, not overwrite `debian/` with upstream's

@@ -13,7 +13,7 @@ Author: Jérémy Lal <kapouer@melix.org>
    ERR_INVALID_TYPESCRIPT_SYNTAX,
    ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING,
    ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX,
-@@ -38,9 +39,12 @@
+@@ -43,9 +44,12 @@
   * @returns {Function} The TypeScript parser function.
   */
  const loadTypeScriptParser = getLazy(() => {
@@ -27,5 +27,5 @@ Author: Jérémy Lal <kapouer@melix.org>
 +		throw new ERR_NO_TYPESCRIPT();
 +	}
  });
-
+ 
  /**
