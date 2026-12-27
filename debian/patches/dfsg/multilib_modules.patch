@@ -7,7 +7,7 @@ Last-Update: 2020-03-04
 
 --- a/lib/internal/modules/cjs/loader.js
 +++ b/lib/internal/modules/cjs/loader.js
-@@ -2169,6 +2169,7 @@
+@@ -2181,6 +2181,7 @@ Module.createRequire = createRequire;
  Module._initPaths = function() {
    const homeDir = isWindows ? process.env.USERPROFILE : safeGetenv('HOME');
    const nodePath = isWindows ? process.env.NODE_PATH : safeGetenv('NODE_PATH');
@@ -15,7 +15,7 @@ Last-Update: 2020-03-04
  
    // process.execPath is $PREFIX/bin/node except on Windows where it is
    // $PREFIX\node.exe where $PREFIX is the root of the Node.js installation.
-@@ -2176,7 +2177,18 @@
+@@ -2188,7 +2189,18 @@ Module._initPaths = function() {
      path.resolve(process.execPath, '..') :
      path.resolve(process.execPath, '..', '..');
  
@@ -37,7 +37,7 @@ Last-Update: 2020-03-04
      ArrayPrototypeUnshift(paths, path.resolve(homeDir, '.node_libraries'));
 --- a/configure.py
 +++ b/configure.py
-@@ -96,6 +96,12 @@
+@@ -96,6 +96,12 @@ parser.add_argument('--coverage',
      default=None,
      help='Build node with code coverage enabled')
  
@@ -50,7 +50,7 @@ Last-Update: 2020-03-04
  parser.add_argument('--debug',
      action='store_true',
      dest='debug',
-@@ -173,6 +179,13 @@
+@@ -173,6 +179,13 @@ parser.add_argument('--gdb',
      default=None,
      help='add gdb support')
  
@@ -64,7 +64,7 @@ Last-Update: 2020-03-04
  parser.add_argument('--no-ifaddrs',
      action='store_true',
      dest='no_ifaddrs',
-@@ -1895,6 +1908,17 @@
+@@ -1905,6 +1918,17 @@ def configure_napi(output):
    version = getnapibuildversion.get_napi_version()
    output['variables']['napi_build_version'] = version
  
@@ -79,10 +79,10 @@ Last-Update: 2020-03-04
 +  else:
 +    output['variables']['node_relative_path']= ''
 +
- def configure_library(lib, output, pkgname=None):
+ def configure_library(lib, output, pkgname=None, libraries_key='libraries'):
    shared_lib = 'shared_' + lib
    output['variables']['node_' + shared_lib] = b(getattr(options, shared_lib))
-@@ -2510,6 +2534,7 @@
+@@ -2521,6 +2545,7 @@ configure_node(output)
  configure_node_lib_files(output)
  configure_node_cctest_sources(output)
  configure_napi(output)
@@ -92,7 +92,7 @@ Last-Update: 2020-03-04
  configure_library('libuv', output)
 --- a/test/parallel/test-module-loading-globalpaths.js
 +++ b/test/parallel/test-module-loading-globalpaths.js
-@@ -71,12 +71,12 @@
+@@ -71,12 +71,12 @@ if (process.argv[2] === 'child') {
    env.HOME = env.USERPROFILE = bothHomeDir;
    runTest('$HOME/.node_modules', env);
  

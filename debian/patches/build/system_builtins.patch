@@ -4,7 +4,7 @@ Forwarded: not-needed
 Author: Jérémy Lal <kapouer@melix.org>
 --- a/test/parallel/test-process-versions.js
 +++ b/test/parallel/test-process-versions.js
-@@ -3,7 +3,7 @@
+@@ -3,7 +3,7 @@ const common = require('../common');
  const assert = require('assert');
  
  // Import of pure js (non-shared) deps for comparison
@@ -13,7 +13,7 @@ Author: Jérémy Lal <kapouer@melix.org>
  
  const expected_keys = [
    'ares',
-@@ -112,7 +112,7 @@
+@@ -112,7 +112,7 @@ assert.strictEqual(process.config.variab
                     process.versions.napi);
  
  if (hasUndici) {
@@ -24,12 +24,12 @@ Author: Jérémy Lal <kapouer@melix.org>
  }
 --- a/test/parallel/test-inspector-network-fetch.js
 +++ b/test/parallel/test-inspector-network-fetch.js
-@@ -13,7 +13,7 @@
+@@ -13,7 +13,7 @@ const https = require('node:https');
  const inspector = require('node:inspector/promises');
  
- // Disable certificate validation for the global fetch.
+ // Keep local requests independent of proxy settings and allow the test certificate.
 -const undici = require('internal/deps/undici/undici');
 +const undici = require('/usr/share/nodejs/undici');
  undici.setGlobalDispatcher(new undici.EnvHttpProxyAgent({
+   noProxy: '*',
    connect: {
-     rejectUnauthorized: false,
