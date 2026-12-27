@@ -1,0 +1,12 @@
+# The commit upstream's release tag names, which debian/orig-source.sh checks
+# with git ls-remote before it packs anything. This is the pin for the TREE;
+# the signature over SHASUMS256.txt is the attestation for the BYTES, and both
+# are verified. Raise it with the version in debian/changelog.
+#
+# NOTE THE TAG IS ANNOTATED. refs/tags/v24.24.0 resolves to a tag object,
+# e7b6cdd8fb6247ca395ced01144e34bc4072bb65; only refs/tags/v24.24.0^{} gives
+# the commit below. Recording the tag object instead fails every build and
+# reads like a moved tag.
+#
+# 24.24.0
+5ce7963b998f5e944b6f18def1dbe23e7e2e164d

@@ -1,0 +1,13 @@
+# The sha512 npm publishes for @types/node at the version named by the +~cs
+# component of debian/changelog's version. npm also signs the string
+# "<name>@<version>:<integrity>" with its registry key, so checking this sum
+# checks the thing npm attested, and this script needs no ECDSA verification
+# of its own.
+#
+# Raise it with the +~cs component. Read it from the registry rather than
+# computing it from a download:
+#   curl -s https://registry.npmjs.org/@types/node/<version> |
+#     jq -r .dist.integrity
+#
+# 24.19.4
+sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==

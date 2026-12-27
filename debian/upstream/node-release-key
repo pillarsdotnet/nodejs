@@ -1,0 +1,15 @@
+# The fingerprint of the key that signs SHASUMS256.txt, pinned here so that a
+# key change is something a person looks at rather than something a build
+# absorbs. debian/orig-source.sh fetches this fingerprint's key from
+# https://github.com/nodejs/release-keys and recomputes the fingerprint from
+# the imported material before trusting it -- fetching <fpr>.asc and believing
+# whatever comes back would let the file name its own key.
+#
+# Corroborated 2026-12-27 against that repository's own key list, which is the
+# independent source: a signature naming its key proves nothing by itself.
+# This one signed v24.24.0 as "Antoine du Hamel".
+#
+# Node rotates and adds release keys, and any release may be signed by any of
+# them. When a release fails the check here, read that repository's list,
+# confirm the new fingerprint appears in it, and raise this value.
+5BE8A3F6C8A5C01D106C0AD820B1A390B168D356

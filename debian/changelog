@@ -1,3 +1,25 @@
+nodejs (24.24.0+dfsg+~cs24.19.4-2ubuntu2) unstable; urgency=medium
+
+  * Build from upstream's own release rather than Ubuntu's source package.
+    Ubuntu drops a superseded source from the pool the moment it is
+    replaced, with no notice and no pool index to read, so the .dsc pin
+    404'd three times in December and each repin raced the archive. Twice
+    the Release pocket had fallen back to a revision older than what this
+    registry already published, so repinning to what the suite carried
+    would have been a downgrade no host would take.
+  * debian/orig-source.sh fetches both upstreams and writes the orig
+    tarball plus the types-node component. node is pinned by the commit
+    its release tag names and attested by the GPG signature over
+    SHASUMS256.txt, both checked; @types/node is pinned by the sha512 npm
+    publishes and signs. The +dfsg repack is driven from this package's own
+    debian/copyright, so the Files-Excluded list has exactly one copy.
+  * The version keeps its shape deliberately. It still sorts above what the
+    registry carries, still loses to a released suite that ships this
+    revision, and resolute still sorts below stonking -- the three
+    orderings this backport exists to preserve.
+
+ -- Robert August Vincent II <pillarsdotnet@gmail.com>  Sun, 27 Dec 2026 14:48:10 -0500
+
 nodejs (24.22.3+dfsg+~cs24.19.2-2ubuntu1) tenacious; urgency=low
 
   * Merge from Debian unstable. Remaining changes:

@@ -131,10 +131,52 @@ rather than building against a vulnerable library.
 
 ## What this repository contains
 
-Only `debian/`. The upstream source is fetched at build time from the `.dsc` in
-`.forgejo/upstream.conf` and verified by `dpkg-source` against that file's own
-SHA-256 sums. Unpacked, the `nodejs` source is **252 MB**, so committing it was
-never an option.
+Only `debian/`. The upstream source is fetched at build time by
+`debian/orig-source.sh`. Unpacked, the `nodejs` source is **252 MB**, so
+committing it was never an option.
+
+### Two upstreams, not one
+
+The `nodejs` binary ships `@types/node`, which is `DefinitelyTyped` and is in
+neither node's git tree nor its release tarball. Three things depend on it:
+`debian/rules` reads `types-node/package.json` for `${types:Node}`,
+`debian/nodejs.install.in` installs `types-node/*.d.ts`, and `debian/control`
+declares `Provides: node-types-node` with that version. The `+~cs` part of
+the version **is** that package's version. A single-tarball source therefore
+fails at `dh_install`, forty minutes into a build, on a missing path.
+
+### The pin is a commit; the attestation is a signature
+
+These are different claims and this package makes both.
+
+- **The commit** is upstream's own name for the tree and cannot move. A tag
+  can, so `debian/orig-source.sh` resolves `refs/tags/vX.Y.Z^{}` and refuses
+  if it is not the pinned commit. Note the tag is **annotated**: the
+  bare ref names a tag object, not a commit, and recording that
+  instead fails every build while reading like a moved tag.
+- **The signature** is somebody's endorsement of the bytes. Node publishes
+  `SHASUMS256.txt` covering the **source** tarball, signed by a release key.
+  The sibling `uv` packaging cannot make this claim -- there upstream signs
+  only the binary release -- which is why that one pins a commit alone.
+
+The signing key's fingerprint is pinned in `debian/upstream/node-release-key`,
+and the script recomputes the fingerprint from the imported key before
+trusting it: fetching `<fingerprint>.asc` and believing whatever comes back
+would let the file name its own key. Node rotates release keys, so a failure
+there means reading their published list and raising the pin deliberately.
+
+`@types/node` is pinned by the sha512 npm publishes. npm also signs
+`<name>@<version>:<integrity>` with its registry key, so checking that sum
+checks what npm attested.
+
+### Why not Ubuntu's `.dsc` any more
+
+It used to come from one, named in `.forgejo/upstream.conf`. Ubuntu drops a
+superseded source from the pool the moment it is replaced, with no notice and
+no pool index to read, so the pin **404'd three times in December alone** and
+every new pin raced the archive. Twice the Release pocket had fallen back to a
+revision **older** than what this registry had already published, so following
+what the suite carried would have been a downgrade no host would take.
 
 ## The build is long, and runs unprivileged
 
