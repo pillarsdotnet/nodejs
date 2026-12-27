@@ -5,8 +5,10 @@ Forwarded: https://github.com/nodejs/node/issues/22745
 Reviewed-By: Xavier Guimard <yadd@debian.org>
 Last-Update: 2020-03-04
 
---- a/lib/internal/modules/cjs/loader.js
-+++ b/lib/internal/modules/cjs/loader.js
+Index: salsa/lib/internal/modules/cjs/loader.js
+===================================================================
+--- salsa.orig/lib/internal/modules/cjs/loader.js
++++ salsa/lib/internal/modules/cjs/loader.js
 @@ -2181,6 +2181,7 @@ Module.createRequire = createRequire;
  Module._initPaths = function() {
    const homeDir = isWindows ? process.env.USERPROFILE : safeGetenv('HOME');
@@ -35,8 +37,10 @@ Last-Update: 2020-03-04
  
    if (homeDir) {
      ArrayPrototypeUnshift(paths, path.resolve(homeDir, '.node_libraries'));
---- a/configure.py
-+++ b/configure.py
+Index: salsa/configure.py
+===================================================================
+--- salsa.orig/configure.py
++++ salsa/configure.py
 @@ -96,6 +96,12 @@ parser.add_argument('--coverage',
      default=None,
      help='Build node with code coverage enabled')
@@ -90,8 +94,10 @@ Last-Update: 2020-03-04
  configure_library('zlib', output)
  configure_library('http_parser', output, pkgname='libllhttp')
  configure_library('libuv', output)
---- a/test/parallel/test-module-loading-globalpaths.js
-+++ b/test/parallel/test-module-loading-globalpaths.js
+Index: salsa/test/parallel/test-module-loading-globalpaths.js
+===================================================================
+--- salsa.orig/test/parallel/test-module-loading-globalpaths.js
++++ salsa/test/parallel/test-module-loading-globalpaths.js
 @@ -71,12 +71,12 @@ if (process.argv[2] === 'child') {
    env.HOME = env.USERPROFILE = bothHomeDir;
    runTest('$HOME/.node_modules', env);

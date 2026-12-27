@@ -2,8 +2,10 @@ Description: Use system paths for builtins
 Last-Update: 2025-03-15
 Forwarded: not-needed
 Author: Jérémy Lal <kapouer@melix.org>
---- a/test/parallel/test-process-versions.js
-+++ b/test/parallel/test-process-versions.js
+Index: salsa/test/parallel/test-process-versions.js
+===================================================================
+--- salsa.orig/test/parallel/test-process-versions.js
++++ salsa/test/parallel/test-process-versions.js
 @@ -3,7 +3,7 @@ const common = require('../common');
  const assert = require('assert');
  
@@ -22,8 +24,10 @@ Author: Jérémy Lal <kapouer@melix.org>
    const expectedUndiciVersion = undici.version;
    assert.strictEqual(process.versions.undici, expectedUndiciVersion);
  }
---- a/test/parallel/test-inspector-network-fetch.js
-+++ b/test/parallel/test-inspector-network-fetch.js
+Index: salsa/test/parallel/test-inspector-network-fetch.js
+===================================================================
+--- salsa.orig/test/parallel/test-inspector-network-fetch.js
++++ salsa/test/parallel/test-inspector-network-fetch.js
 @@ -13,7 +13,7 @@ const https = require('node:https');
  const inspector = require('node:inspector/promises');
  

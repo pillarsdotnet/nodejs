@@ -17,25 +17,36 @@ nodejs (24.24.0+dfsg+~cs24.19.4-2ubuntu2) unstable; urgency=medium
     registry carries, still loses to a released suite that ships this
     revision, and resolute still sorts below stonking -- the three
     orderings this backport exists to preserve.
-  * Refresh the patch series against upstream 24.24.0. These patches had
-    not been applied since the series moved to 24.24.0: dpkg-source -x
-    applied UBUNTU's patches while extracting their .dsc, registry-upload
-    then replaced debian/ wholesale with this repository's, and the .pc
-    directory left behind made quilt treat the series as already applied.
-    Every green build was therefore using Ubuntu's patches and ignoring
-    these, which is why their staleness never showed.
-    - build/system_builtins.patch: context only. Upstream rewrote a comment
-      and added noProxy to test-inspector-network-fetch.js; the line the
-      patch changes, the system undici path, is untouched.
-    - dfsg/multilib_modules.patch: context only. The configure_debian
-      function it inserts now goes in at a different line of configure.py.
-    - deps/v8-riscv-valid-dispatch-handle.patch: DROPPED. Upstream carries
-      it now -- quilt reports it can be reverse-applied, and the
-      V8_JS_LINKAGE_INCLUDES_DISPATCH_HANDLE guard it adds is already in
-      deps/v8/src/codegen/riscv/macro-assembler-riscv.cc. V8's ec2f506f
-      landed, so rebasing it would have reapplied what is there.
-    Verified the way dpkg-source does it: all 23 apply sequentially at zero
-    fuzz against the repacked tree.
+  * Take debian/patches wholesale from Debian's 24.24.0+dfsg+~cs24.19.4-2
+    rather than carrying refreshed copies of our own. The series here had
+    not been applied since the source moved to 24.24.0 and nobody could
+    tell: dpkg-source -x applied DEBIAN's patches while extracting their
+    .dsc, registry-upload then replaced debian/ wholesale with ours, and
+    the .pc left by the extraction made quilt treat the series as already
+    applied. Every green build used Debian's patch set and silently ignored
+    this one, so the staleness never showed. Assembling the tree by hand
+    creates no .pc, which is the only reason it surfaced.
+    Two patches were missing here entirely, and the build failed on the
+    second of them:
+    - deps/blocklist-uv-1-53.patch -- parallel/test-blocklist asserts that
+      a zoned mixed-notation IPv6 address is a miss, which was true of the
+      bundled libuv. Built against the system libuv 1.53 this package
+      depends on, it is a hit. Debian corrects the assertion rather than
+      skipping the test.
+    - build/openssl-4-tests.patch -- fixes the TLS tests under openssl 4.0
+      that debian/rules here skips as flaky instead.
+    Of the 23 patches already present, 18 were byte-identical to Debian's
+    and 5 differed only in diff formatting and hunk line numbers, having
+    been refreshed against 24.22.3; none carried a change of ours. So there
+    is no local delta in debian/patches to preserve, and keeping our own
+    copies bought nothing but drift. debian/control and debian/rules still
+    carry their documented Ubuntu deltas and are untouched.
+  * deps/v8-riscv-valid-dispatch-handle.patch is gone, as it is from
+    Debian's series: upstream took it, and the
+    V8_JS_LINKAGE_INCLUDES_DISPATCH_HANDLE guard it adds is already in
+    deps/v8/src/codegen/riscv/macro-assembler-riscv.cc.
+    Verified the way dpkg-source does it rather than the way quilt does:
+    all 25 apply sequentially under patch -F 0 against the repacked tree.
 
  -- Robert August Vincent II <pillarsdotnet@gmail.com>  Sun, 27 Dec 2026 14:48:10 -0500
 

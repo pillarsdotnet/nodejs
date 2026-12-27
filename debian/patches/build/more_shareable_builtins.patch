@@ -3,9 +3,11 @@ Last-Update: 2022-09-28
 Forwarded: https://github.com/nodejs/node/pull/44376
 Author: Jérémy Lal <kapouer@melix.org>
 
---- a/configure.py
-+++ b/configure.py
-@@ -59,6 +59,9 @@
+Index: salsa/configure.py
+===================================================================
+--- salsa.orig/configure.py
++++ salsa/configure.py
+@@ -59,6 +59,9 @@ maglev_enabled_architectures = ('x64', '
  
  # builtins may be removed later if they have been disabled by options
  shareable_builtins = {'undici/undici': 'deps/undici/undici.js',
@@ -15,7 +17,7 @@ Author: Jérémy Lal <kapouer@melix.org>
                       'amaro/dist/index': 'deps/amaro/dist/index.js'
  }
  
-@@ -696,10 +699,9 @@
+@@ -697,10 +700,9 @@ shared_optgroup.add_argument('--shared-z
  parser.add_argument_group(shared_optgroup)
  
  for builtin in shareable_builtins:
@@ -27,7 +29,7 @@ Author: Jérémy Lal <kapouer@melix.org>
      help='Path to shared file for ' + builtin + ' builtin. '
           'Will be used instead of bundled version at runtime')
  
-@@ -2541,7 +2543,7 @@
+@@ -2554,7 +2556,7 @@ if options.without_amaro:
  # configure shareable builtins
  output['variables']['node_builtin_shareable_builtins'] = []
  for builtin, value in shareable_builtins.items():
@@ -36,9 +38,11 @@ Author: Jérémy Lal <kapouer@melix.org>
    if getattr(options, builtin_id):
      output['defines'] += [builtin_id.upper() + '=' + getattr(options, builtin_id)]
    else:
---- a/src/node_builtins.cc
-+++ b/src/node_builtins.cc
-@@ -52,6 +52,24 @@
+Index: salsa/src/node_builtins.cc
+===================================================================
+--- salsa.orig/src/node_builtins.cc
++++ salsa/src/node_builtins.cc
+@@ -52,6 +52,24 @@ BuiltinLoader::BuiltinLoader()
                           STRINGIFY(NODE_SHARED_BUILTIN_UNDICI_UNDICI_PATH));
  #endif  // NODE_SHARED_BUILTIN_UNDICI_UNDICI_PATH
  
@@ -63,9 +67,11 @@ Author: Jérémy Lal <kapouer@melix.org>
  #if HAVE_AMARO
  #ifdef NODE_SHARED_BUILTIN_AMARO_DIST_INDEX_PATH
    AddExternalizedBuiltin("internal/deps/amaro/dist/index",
---- a/node.gyp
-+++ b/node.gyp
-@@ -65,9 +65,6 @@
+Index: salsa/node.gyp
+===================================================================
+--- salsa.orig/node.gyp
++++ salsa/node.gyp
+@@ -66,9 +66,6 @@
        'deps/v8/tools/tickprocessor.mjs',
        'deps/v8/tools/sourcemap.mjs',
        'deps/v8/tools/tickprocessor-driver.mjs',
