@@ -46,7 +46,7 @@ DEB_CONFIGURE_EXTRA_FLAGS = \
 --shared-builtin-undici/undici-path=/usr/share/nodejs/undici/undici-fetch.js \
 --shared-builtin-acorn-path=/usr/share/nodejs/acorn/dist/acorn.js \
 --shared-builtin-acorn-walk/dist/walk-path=/usr/share/nodejs/acorn-walk/dist/walk.js \
---shared-builtin-amaro/dist/index-path=/usr/share/nodejs/amaro/dist/index.js \
+--shared-builtin-amaro/dist/internal-path=/usr/share/nodejs/amaro/dist/internal.js \
 --shared-openssl \
 --openssl-use-def-ca-store \
 --with-intl=system-icu \

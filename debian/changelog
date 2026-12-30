@@ -1,5 +1,16 @@
 nodejs (24.24.0+dfsg+~cs24.19.4-2ubuntu2) unstable; urgency=medium
 
+  * Load amaro from dist/internal.js, backporting upstream's 65670b85.
+    amaro 1.3.0 made dist/index.js a thin wrapper around ./internal.js, and
+    a builtin cannot resolve a sibling: the relative require was looked up
+    as internal/deps/./internal.js, so it threw and every TypeScript entry
+    point failed with ERR_NO_TYPESCRIPT. The shipped package could not run
+    a .ts file at all, on either series, while reporting node_use_amaro
+    true. Five parallel/test-compile-cache-typescript-* tests had been
+    failing on exactly this and were telling the truth.
+    debian/rules passes --shared-builtin-amaro/dist/internal-path to match,
+    and node-amaro gains a (>= 1.3.0~) floor in both Build-Depends and
+    Depends, since internal.js exists only from that version.
   * Build from upstream's own release rather than Ubuntu's source package.
     Ubuntu drops a superseded source from the pool the moment it is
     replaced, with no notice and no pool index to read, so the .dsc pin

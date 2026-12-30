@@ -1,0 +1,36 @@
+Description: match the secure-heap child's stderr on close, not exit
+ test-crypto-secure-heap forks a child with a deliberately invalid
+ --secure-heap=3 and asserts that its stderr names both offending options.
+ It collected that stderr into a variable and read the variable from the
+ 'exit' handler, which fires when the child is reaped -- not when its
+ stdio has drained. Under load the handler therefore runs against an empty
+ string and the test fails with
+ .
+   AssertionError: The input did not match the regular expression
+   /--secure-heap must be a power of 2/. Input: ''
+ .
+ 'close' fires only once every stdio stream has ended and carries the same
+ exit code, so moving the assertions there removes the race without
+ weakening them. Upstream has seen this failure since at least 2021 on
+ FreeBSD and LinuxONE CI; measured here once in 128 publish jobs, always
+ on the runner that shares a machine with a desktop.
+Author: Robert August Vincent II (Bob) <pillarsdotnet@gmail.com>
+Forwarded: no
+Last-Update: 2026-12-30
+
+Index: salsa/test/parallel/test-crypto-secure-heap.js
+===================================================================
+--- salsa.orig/test/parallel/test-crypto-secure-heap.js
++++ salsa/test/parallel/test-crypto-secure-heap.js
+@@ -81,7 +81,10 @@
+     stdio: 'pipe'
+   });
+   let res = '';
+-  child.on('exit', common.mustCall((code) => {
++  // 'exit' fires as soon as the child is reaped, which can be before its
++  // stderr has been drained into res -- so match on 'close', which fires
++  // only once every stdio stream has ended.
++  child.on('close', common.mustCall((code) => {
+     assert.notStrictEqual(code, 0);
+     assert.match(res, /--secure-heap must be a power of 2/);
+     assert.match(res, /--secure-heap-min must be a power of 2/);
