@@ -1,3 +1,10 @@
+nodejs (24.24.0+dfsg+~cs24.19.5-1) unstable; urgency=medium
+
+  * Raise the @types/node component to 24.19.5; node itself is unchanged
+    at 24.24.0.
+
+ -- Robert August Vincent II <pillarsdotnet@gmail.com>  Fri, 01 Jan 2027 11:29:09 -0500
+
 nodejs (24.24.0+dfsg+~cs24.19.4-2ubuntu2) unstable; urgency=medium
 
   * Load amaro from dist/internal.js, backporting upstream's 65670b85.

@@ -9,5 +9,5 @@
 #   curl -s https://registry.npmjs.org/@types/node/<version> |
 #     jq -r .dist.integrity
 #
-# 24.19.4
-sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==
+# 24.19.5
+sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==

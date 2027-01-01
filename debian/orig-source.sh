@@ -41,7 +41,7 @@ DIST=https://nodejs.org/dist
 KEYS=https://raw.githubusercontent.com/nodejs/release-keys/main/keys
 NPM=https://registry.npmjs.org
 
-version="${1:?usage: $0 <upstream-version, e.g. 24.24.0+dfsg+~cs24.19.4>}"
+version="${1:?usage: $0 <upstream-version, e.g. 24.24.0+dfsg+~cs24.19.5>}"
 here="$(cd "$(dirname "$0")" && pwd)"
 out="$here/../.."
 work="$(mktemp -d)"
@@ -55,7 +55,7 @@ num='[0-9]+\.[0-9]+\.[0-9]+'
 if [[ ! $version =~ ^(${num})\+dfsg\+~cs(${num})$ ]]; then
     echo "FATAL: cannot read both upstream versions out of '$version'." >&2
     echo "Expected <node>+dfsg+~cs<types-node>, e.g." >&2
-    echo "  24.24.0+dfsg+~cs24.19.4" >&2
+    echo "  24.24.0+dfsg+~cs24.19.5" >&2
     exit 1
 fi
 node_ver="${BASH_REMATCH[1]}"
